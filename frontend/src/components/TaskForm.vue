@@ -5,6 +5,7 @@ import { useCategoriesStore } from '@/stores/categories'
 import { usePlannerStore, type TaskEditor } from '@/stores/planner'
 import type { IsoWeekday, Recurrence, Task, TaskPayload } from '@/types/api'
 import { WEEKDAY_INITIALS, fromISODate, isoWeekday } from '@/utils/dates'
+import TimeSelect from './TimeSelect.vue'
 
 const props = defineProps<{ editor: TaskEditor }>()
 const emit = defineEmits<{ done: [] }>()
@@ -19,6 +20,9 @@ const RECURRENCE_OPTIONS: { value: Recurrence; label: string }[] = [
   { value: 'monthly', label: 'Cada mes' },
   { value: 'yearly', label: 'Cada año' },
 ]
+
+/** En Android el selector nativo de hora (Samsung) no tiene botón para confirmar: se usan desplegables */
+const isAndroid = /Android/i.test(navigator.userAgent)
 
 const WEEKDAY_NAMES = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo']
 
@@ -279,12 +283,14 @@ function remove(): Promise<void> {
     <div v-if="!form.all_day" class="grid grid-cols-2 gap-3">
       <div>
         <label class="label" for="task-start">Hora de inicio</label>
-        <input id="task-start" v-model="form.start_time" class="input" type="time" />
+        <TimeSelect v-if="isAndroid" id="task-start" v-model="form.start_time" />
+        <input v-else id="task-start" v-model="form.start_time" class="input" type="time" />
         <p v-if="fieldError('start_time')" class="field-error">{{ fieldError('start_time') }}</p>
       </div>
       <div>
         <label class="label" for="task-end">Hora de fin <span class="text-muted/70">(opcional)</span></label>
-        <input id="task-end" v-model="form.end_time" class="input" type="time" />
+        <TimeSelect v-if="isAndroid" id="task-end" v-model="form.end_time" optional />
+        <input v-else id="task-end" v-model="form.end_time" class="input" type="time" />
         <p v-if="fieldError('end_time')" class="field-error">{{ fieldError('end_time') }}</p>
       </div>
     </div>
