@@ -46,6 +46,8 @@ export default defineConfig({
     },
   },
   server: {
+    // Permite abrir el servidor de desarrollo desde otro dispositivo con el reenvío de puertos de VS Code
+    allowedHosts: ['.devtunnels.ms'],
     proxy: {
       '/api': proxyTarget,
       '/up': proxyTarget,
