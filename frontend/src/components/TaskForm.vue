@@ -3,8 +3,10 @@ import { computed, reactive, ref, watch } from 'vue'
 import { ApiError, tasksApi } from '@/api'
 import { useCategoriesStore } from '@/stores/categories'
 import { usePlannerStore, type TaskEditor } from '@/stores/planner'
-import type { IsoWeekday, Recurrence, Task, TaskPayload } from '@/types/api'
+import type { IsoWeekday, Recurrence, Task, TaskPayload, TaskReminder } from '@/types/api'
 import { WEEKDAY_INITIALS, fromISODate, isoWeekday } from '@/utils/dates'
+import PushHint from './PushHint.vue'
+import ReminderPicker from './ReminderPicker.vue'
 import TimeSelect from './TimeSelect.vue'
 
 const props = defineProps<{ editor: TaskEditor }>()
@@ -36,6 +38,7 @@ const form = reactive({
   recurrence: 'none' as Recurrence,
   recurrence_days: [] as IsoWeekday[],
   recurrence_until: '',
+  reminders: [] as TaskReminder[],
   notes: '',
 })
 
@@ -53,6 +56,12 @@ function fieldError(name: string): string | undefined {
   return error.value?.field(name)
 }
 
+/** Primer error de los avisos (la API los da por posición: reminders.0.amount…) */
+const remindersError = computed(() => {
+  const key = Object.keys(error.value?.errors ?? {}).find((name) => name.startsWith('reminders'))
+  return key ? fieldError(key) : undefined
+})
+
 function resetForm(date: string): void {
   Object.assign(form, {
     title: '',
@@ -64,6 +73,7 @@ function resetForm(date: string): void {
     recurrence: 'none',
     recurrence_days: [isoWeekday(fromISODate(date))],
     recurrence_until: '',
+    reminders: [],
     notes: '',
   })
 }
@@ -79,6 +89,7 @@ function fillFromTask(value: Task): void {
     recurrence: value.recurrence,
     recurrence_days: value.recurrence_days ?? [isoWeekday(fromISODate(value.task_date))],
     recurrence_until: value.recurrence_until ?? '',
+    reminders: [...(value.reminders ?? [])],
     notes: value.notes ?? '',
   })
 }
@@ -166,6 +177,7 @@ function payload(): TaskPayload {
     recurrence: form.recurrence,
     recurrence_days: form.recurrence === 'weekly' && form.recurrence_days.length ? form.recurrence_days : null,
     recurrence_until: repeats && form.recurrence_until ? form.recurrence_until : null,
+    reminders: form.reminders,
     notes: form.notes.trim() || null,
   }
 }
@@ -355,6 +367,10 @@ function remove(): Promise<void> {
       <input id="task-until" v-model="form.recurrence_until" class="input" type="date" :min="form.task_date" />
       <p v-if="fieldError('recurrence_until')" class="field-error">{{ fieldError('recurrence_until') }}</p>
     </div>
+
+    <ReminderPicker v-model="form.reminders" :all-day="form.all_day" :error="remindersError">
+      <PushHint v-if="form.reminders.length" />
+    </ReminderPicker>
 
     <div>
       <label class="label" for="task-notes">Notas</label>

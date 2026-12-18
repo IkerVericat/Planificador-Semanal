@@ -131,6 +131,50 @@ CREATE TABLE task_exceptions (
 CREATE INDEX idx_task_exceptions_user_date ON task_exceptions (user_id, occurrence_date);
 
 -- ---------------------------------------------------------------------
+-- task_reminders · avisos de una tarea ("amount unit antes" de cada ocurrencia)
+-- Las tareas de todo el día cuentan desde las 09:00 locales. Máx. 5 por tarea (se valida en la API).
+-- ---------------------------------------------------------------------
+CREATE TABLE task_reminders (
+  id          uuid        PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id     uuid        NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  task_id     uuid        NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+  amount      smallint    NOT NULL CHECK (amount BETWEEN 0 AND 999),
+  unit        text        NOT NULL CHECK (unit IN ('minutes','hours','days','weeks','months')),
+  created_at  timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (task_id, amount, unit)
+);
+CREATE INDEX idx_task_reminders_user ON task_reminders (user_id);
+
+-- ---------------------------------------------------------------------
+-- push_subscriptions · navegadores o dispositivos suscritos a Web Push
+-- ---------------------------------------------------------------------
+CREATE TABLE push_subscriptions (
+  id               uuid        PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id          uuid        NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  endpoint         text        NOT NULL UNIQUE,
+  public_key       text        NOT NULL,             -- keys.p256dh
+  auth_token       text        NOT NULL,             -- keys.auth
+  content_encoding text        NOT NULL DEFAULT 'aes128gcm',
+  user_agent       text,
+  created_at       timestamptz NOT NULL DEFAULT now(),
+  updated_at       timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX idx_push_subscriptions_user ON push_subscriptions (user_id);
+
+-- ---------------------------------------------------------------------
+-- reminder_deliveries · avisos ya enviados (para no repetirlos); se purgan a los 7 días
+-- ---------------------------------------------------------------------
+CREATE TABLE reminder_deliveries (
+  id               uuid        PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id          uuid        NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  task_reminder_id uuid        NOT NULL REFERENCES task_reminders(id) ON DELETE CASCADE,
+  occurrence_date  date        NOT NULL,             -- fecha original de la ocurrencia
+  fire_at          timestamptz NOT NULL,
+  created_at       timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (task_reminder_id, occurrence_date, fire_at)
+);
+
+-- ---------------------------------------------------------------------
 -- Categorías por defecto al crear un usuario (colores del mockup)
 -- ---------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION create_default_categories() RETURNS trigger AS $$
@@ -155,6 +199,9 @@ CREATE TRIGGER trg_users_default_categories AFTER INSERT ON users
 ALTER TABLE categories      ENABLE ROW LEVEL SECURITY;
 ALTER TABLE tasks           ENABLE ROW LEVEL SECURITY;
 ALTER TABLE task_exceptions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE task_reminders  ENABLE ROW LEVEL SECURITY;
+-- push_subscriptions y reminder_deliveries las lee el scheduler (sin usuario en la petición):
+-- si se activa RLS en ellas, reminders:send necesita un rol con BYPASSRLS.
 
 CREATE POLICY categories_owner ON categories
   USING (user_id = current_setting('app.user_id', true)::uuid)
@@ -165,5 +212,9 @@ CREATE POLICY tasks_owner ON tasks
   WITH CHECK (user_id = current_setting('app.user_id', true)::uuid);
 
 CREATE POLICY task_exceptions_owner ON task_exceptions
+  USING (user_id = current_setting('app.user_id', true)::uuid)
+  WITH CHECK (user_id = current_setting('app.user_id', true)::uuid);
+
+CREATE POLICY task_reminders_owner ON task_reminders
   USING (user_id = current_setting('app.user_id', true)::uuid)
   WITH CHECK (user_id = current_setting('app.user_id', true)::uuid);

@@ -1,8 +1,8 @@
 <?php
 
-use Illuminate\Foundation\Inspiring;
-use Illuminate\Support\Facades\Artisan;
+use App\Models\ReminderDelivery;
+use Illuminate\Support\Facades\Schedule;
 
-Artisan::command('inspire', function () {
-    $this->comment(Inspiring::quote());
-})->purpose('Display an inspiring quote');
+// Lo ejecuta el contenedor "scheduler" (php artisan schedule:work)
+Schedule::command('reminders:send')->everyMinute()->withoutOverlapping(5);
+Schedule::command('model:prune', ['--model' => [ReminderDelivery::class]])->daily();

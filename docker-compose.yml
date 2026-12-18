@@ -1,4 +1,4 @@
-# Variables de entorno compartidas por los contenedores PHP (php y queue)
+# Variables de entorno compartidas por los contenedores PHP (php, queue y scheduler)
 x-php-environment: &php-environment
   APP_NAME: Planificador
   APP_ENV: ${APP_ENV:-production}
@@ -28,6 +28,10 @@ x-php-environment: &php-environment
   MAIL_PASSWORD: ${MAIL_PASSWORD:-}
   MAIL_FROM_ADDRESS: ${MAIL_FROM_ADDRESS:-hello@example.com}
   MAIL_FROM_NAME: ${MAIL_FROM_NAME:-Planificador}
+  # Notificaciones Web Push (avisos de tareas). Genera las claves con: php artisan push:vapid
+  VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+  VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+  VAPID_SUBJECT: ${VAPID_SUBJECT:-}
 
 services:
   nginx:
@@ -79,6 +83,19 @@ services:
       context: ./backend
     environment: *php-environment
     command: php artisan queue:work --tries=3 --sleep=3 --max-time=3600
+    volumes:
+      - storage_data:/var/www/html/storage
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # Tareas programadas (routes/console.php): envía los avisos de tareas cada minuto
+  scheduler:
+    build:
+      context: ./backend
+    environment: *php-environment
+    command: php artisan schedule:work
     volumes:
       - storage_data:/var/www/html/storage
     depends_on:

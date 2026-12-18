@@ -35,4 +35,15 @@ return [
         ],
     ],
 
+    // Notificaciones Web Push. Genera las claves con: php artisan push:vapid
+    'webpush' => [
+        'public_key' => env('VAPID_PUBLIC_KEY'),
+        'private_key' => env('VAPID_PRIVATE_KEY'),
+        // mailto: o URL https de contacto (la piden los servicios de push; Apple rechaza http://localhost).
+        // Sin VAPID_SUBJECT: APP_URL si es https; si no, el remitente de los correos.
+        'subject' => env('VAPID_SUBJECT') ?: (str_starts_with((string) env('APP_URL'), 'https://')
+            ? env('APP_URL')
+            : 'mailto:'.env('MAIL_FROM_ADDRESS', 'hello@example.com')),
+    ],
+
 ];

@@ -6,6 +6,9 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
+# Bake (el compilador de Docker Compose) pide permisos extra si la ruta tiene tildes
+export BUILDX_BAKE_ENTITLEMENTS_FS=0
+
 if grep -qE '^COMPOSE_FILE=.*docker-compose\.dev\.yml' .env 2>/dev/null; then
     echo "El .env activa el modo desarrollo (COMPOSE_FILE con docker-compose.dev.yml). Quítalo en el servidor." >&2
     exit 1
@@ -16,6 +19,8 @@ echo "→ Copia de seguridad previa"
 
 echo "→ Descargando cambios"
 git pull --ff-only
+
+./scripts/vapid-keys.sh
 
 echo "→ Construyendo y reiniciando contenedores"
 docker compose up -d --build --remove-orphans

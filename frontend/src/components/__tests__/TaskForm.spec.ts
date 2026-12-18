@@ -81,3 +81,24 @@ describe('TaskForm · días de la semana', () => {
     expect(day(wrapper, 'jueves').attributes('aria-pressed')).toBe('true')
   })
 })
+
+describe('TaskForm · avisos', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    vi.clearAllMocks()
+  })
+
+  it('envía los avisos elegidos al crear la tarea', async () => {
+    const wrapper = mountCreateForm()
+
+    await wrapper.findAll('button').find((b) => b.text().includes('Añadir aviso'))!.trigger('click')
+    await wrapper.find('[aria-label="1 día antes"]').trigger('click')
+    await wrapper.find('#task-title').setValue('Dentista')
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+
+    expect(tasksApi.create).toHaveBeenCalledWith(
+      expect.objectContaining({ title: 'Dentista', reminders: [{ amount: 1, unit: 'days' }] }),
+    )
+  })
+})

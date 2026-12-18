@@ -18,9 +18,11 @@ return [
     'in' => 'El valor de :attribute no es válido.',
     'integer' => 'El campo :attribute debe ser un número entero.',
     'max' => [
+        'array' => 'El campo :attribute no puede tener más de :max elementos.',
         'string' => 'El campo :attribute no puede tener más de :max caracteres.',
     ],
     'min' => [
+        'numeric' => 'El campo :attribute debe ser como mínimo :min.',
         'string' => 'El campo :attribute debe tener al menos :min caracteres.',
     ],
     'regex' => 'El formato de :attribute no es válido.',
@@ -29,6 +31,7 @@ return [
     'string' => 'El campo :attribute debe ser un texto.',
     'timezone' => 'El campo :attribute debe ser una zona horaria válida.',
     'unique' => 'Ya existe un registro con ese :attribute.',
+    'url' => 'El campo :attribute debe ser una URL válida.',
     'uuid' => 'El campo :attribute debe ser un UUID válido.',
 
     'attributes' => [
@@ -53,5 +56,21 @@ return [
         'from' => 'desde',
         'to' => 'hasta',
         'year' => 'año',
+        'reminders' => 'avisos',
+        'reminders.*' => 'aviso',
+        'reminders.*.amount' => 'cantidad del aviso',
+        'reminders.*.unit' => 'unidad del aviso',
+        'endpoint' => 'suscripción',
+        'keys.p256dh' => 'clave de la suscripción',
+        'keys.auth' => 'clave de autenticación',
+    ],
+
+    'reminder_max' => 'El aviso puede ser como mucho de :max :unit antes.',
+    'reminder_units' => [
+        'minutes' => 'minutos',
+        'hours' => 'horas',
+        'days' => 'días',
+        'weeks' => 'semanas',
+        'months' => 'meses',
     ],
 ];

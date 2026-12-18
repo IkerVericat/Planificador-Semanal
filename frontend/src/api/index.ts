@@ -9,6 +9,7 @@ import type {
   OccurrencePayload,
   OccurrenceState,
   ProfilePayload,
+  PushSubscriptionPayload,
   RegisterPayload,
   ResetPasswordPayload,
   Task,
@@ -54,4 +55,11 @@ export const occurrencesApi = {
 
 export const statsApi = {
   days: (year: number) => http.get<DayStats>('/stats/days', { year }),
+}
+
+export const pushApi = {
+  publicKey: () => http.get<{ public_key: string | null }>('/push/public-key'),
+  subscribe: (payload: PushSubscriptionPayload) => http.post<{ id: string }>('/push/subscriptions', payload),
+  unsubscribe: (endpoint: string) => http.delete('/push/subscriptions', { endpoint }),
+  test: () => http.post<{ sent: number }>('/push/test'),
 }

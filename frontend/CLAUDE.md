@@ -9,7 +9,7 @@ Lee primero el `CLAUDE.md` de la raíz y **mira `docs/mockup.png`** antes de con
 - Estructura:
   - `src/views/` pantallas (`LoginView`, `RegisterView`, `ForgotPasswordView`, `PlannerView` con las subvistas `WeekView`, `MonthView`, `YearView`)
   - `src/components/` piezas reutilizables (`TaskRow`, `SegmentedControl`, `CategoryChip`, `PeriodNav`, `FabButton`, `TaskForm`)
-  - `src/stores/` Pinia (`auth`, `planner`, `categories`)
+  - `src/stores/` Pinia (`auth`, `planner`, `categories`, `notifications`)
   - `src/api/` cliente HTTP único (fetch envuelto) que añade `Authorization: Bearer` y, ante un 401, borra el token y manda a `/login`
   - `src/types/api.ts` tipos que reflejan el contrato de la API
   - `src/utils/dates.ts` formato de fechas y horas
@@ -48,6 +48,13 @@ Lee primero el `CLAUDE.md` de la raíz y **mira `docs/mockup.png`** antes de con
 - **Completar con un toque**: círculo a la derecha de cada `TaskRow`.
 - **Atajos** (solo con teclado físico, `PlannerView`): `N` nueva tarea, `←` `→` periodo, `T` hoy, `1` `2` `3` vistas, `Ctrl/Cmd+Z` deshacer. Se listan en la hoja de perfil en ordenador.
 - **Deslizar** (`composables/useSwipe.ts`): en táctil, izquierda/derecha cambia de periodo. Botón "Hoy" en `PeriodNav` cuando el periodo visible no incluye hoy.
+
+## Notificaciones
+
+- **Avisos de una tarea**: `ReminderPicker` en `TaskForm` (chips + atajos + "Personalizado…" con cantidad y unidad). Utilidades y textos en `utils/reminders.ts`. Si hay avisos y este dispositivo no recibe notificaciones, `PushHint` explica por qué y ofrece "Activar".
+- **Suscripción** (`stores/notifications.ts`): estado del dispositivo (`on`, `off`, `denied`, `needs-install` en iPhone fuera de la pantalla de inicio, `unavailable` sin claves VAPID o sin service worker…). `enable()` solo desde un toque del usuario. Al cerrar sesión se borra la suscripción **antes** de revocar el token. Interruptor y "Enviar notificación de prueba" en `ProfileSheet`.
+- **Service worker**: `public/push-sw.js` (JS sin compilar) se carga en el SW de Workbox con `importScripts`. Muestra la notificación del sistema y, si la app está a la vista, la reenvía a la app (`postMessage`). En `npm run dev` `main.ts` registra solo `push-sw.js` (sin caché, no molesta a la recarga en caliente), así que las notificaciones funcionan también en `http://localhost:5173`.
+- **Dentro de la app**: `NotificationStack` (arriba; arriba a la derecha en ordenador). Tarjetas translúcidas apiladas que se despliegan al pasar el ratón o enfocar, con el color de la categoría, campana animada, "Abrir tarea" / "Ver el día", barra de tiempo (8 s, en pausa al desplegar) y deslizar para cerrar.
 
 ## Despliegue
 

@@ -91,4 +91,33 @@ class Task extends Model
     {
         return $this->hasMany(TaskException::class);
     }
+
+    /**
+     * @return HasMany<TaskReminder, $this>
+     */
+    public function reminders(): HasMany
+    {
+        return $this->hasMany(TaskReminder::class);
+    }
+
+    /**
+     * Deja exactamente estos avisos. Los que ya existían se conservan (con su created_at),
+     * para que editar la tarea no vuelva a disparar avisos que ya han pasado.
+     *
+     * @param  list<array{amount: int, unit: string}>  $reminders
+     */
+    public function syncReminders(array $reminders): void
+    {
+        $key = fn (array|TaskReminder $r) => $r['amount'].'|'.$r['unit'];
+        $wanted = collect($reminders)->keyBy($key);
+        $current = $this->reminders()->get()->keyBy($key);
+
+        $this->reminders()->whereKey($current->diffKeys($wanted)->modelKeys())->delete();
+
+        foreach ($wanted->diffKeys($current) as $reminder) {
+            $this->reminders()->make($reminder)->forceFill(['user_id' => $this->user_id])->save();
+        }
+
+        $this->unsetRelation('reminders');
+    }
 }

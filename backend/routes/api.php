@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\OccurrenceController;
 use App\Http\Controllers\Api\PasswordResetController;
 use App\Http\Controllers\Api\ProfileController;
+use App\Http\Controllers\Api\PushSubscriptionController;
 use App\Http\Controllers\Api\StatsController;
 use App\Http\Controllers\Api\TaskController;
 use Illuminate\Support\Facades\Route;
@@ -36,4 +37,9 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::put('tasks/{task}/occurrences/{date}', [OccurrenceController::class, 'update'])
         ->whereUuid('task')
         ->where('date', '\d{4}-\d{2}-\d{2}');
+
+    Route::get('push/public-key', [PushSubscriptionController::class, 'publicKey']);
+    Route::post('push/subscriptions', [PushSubscriptionController::class, 'store']);
+    Route::delete('push/subscriptions', [PushSubscriptionController::class, 'destroy']);
+    Route::post('push/test', [PushSubscriptionController::class, 'test'])->middleware('throttle:push-test');
 });

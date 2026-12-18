@@ -94,7 +94,116 @@
   transform: translateY(0.75rem);
 }
 
+/* Selector de avisos (ReminderPicker) */
+.pop-enter-active,
+.pop-leave-active {
+  transition:
+    opacity 0.18s ease,
+    transform 0.18s ease;
+}
+.pop-enter-from,
+.pop-leave-to {
+  opacity: 0;
+  transform: translateY(-4px) scale(0.98);
+}
+.chip-enter-active {
+  transition:
+    opacity 0.2s ease,
+    transform 0.25s cubic-bezier(0.21, 1.02, 0.73, 1);
+}
+.chip-enter-from {
+  opacity: 0;
+  transform: scale(0.85);
+}
+.chip-move {
+  transition: transform 0.2s ease;
+}
+
+/* Avisos dentro de la app (NotificationStack): pila con muelle, campana que suena y barra de tiempo */
+.notice {
+  transition:
+    transform 0.4s cubic-bezier(0.21, 1.02, 0.73, 1),
+    opacity 0.3s ease,
+    height 0.3s ease;
+  will-change: transform;
+}
+.notice.is-behind {
+  overflow: hidden;
+  border-radius: 1rem;
+  cursor: pointer;
+}
+.notice-content,
+.notice-track {
+  transition: opacity 0.2s ease;
+}
+.notice.is-behind .notice-content,
+.notice.is-behind .notice-track {
+  opacity: 0;
+}
+.notice-card {
+  animation: notice-in 0.45s cubic-bezier(0.21, 1.02, 0.73, 1);
+}
+.notice-leave-active {
+  transition: opacity 0.2s ease;
+}
+.notice-leave-to {
+  opacity: 0;
+}
+.notice-progress {
+  animation-name: notice-progress;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+.bell-ring {
+  transform-origin: 50% 15%;
+  animation: bell-ring 0.9s ease 0.25s 2;
+}
+
+@keyframes notice-in {
+  from {
+    opacity: 0;
+    transform: translateY(-1.5rem) scale(0.92);
+    filter: blur(4px);
+  }
+}
+@keyframes notice-progress {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+@keyframes bell-ring {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  15% {
+    transform: rotate(16deg);
+  }
+  30% {
+    transform: rotate(-14deg);
+  }
+  45% {
+    transform: rotate(10deg);
+  }
+  60% {
+    transform: rotate(-6deg);
+  }
+  75% {
+    transform: rotate(3deg);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .notice,
+  .notice-card,
+  .bell-ring,
+  .chip-enter-active,
+  .chip-move,
+  .pop-enter-active,
+  .pop-leave-active,
   .toast-enter-active,
   .toast-leave-active,
   .fade-enter-active,
@@ -102,5 +211,10 @@
   .sheet-enter-active,
   .sheet-leave-active {
     transition: none;
+  }
+
+  .notice-card,
+  .bell-ring {
+    animation: none;
   }
 }

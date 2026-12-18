@@ -44,6 +44,7 @@ function payloadFrom(task: Task): TaskPayload {
     recurrence: task.recurrence,
     recurrence_days: task.recurrence_days,
     recurrence_until: task.recurrence_until,
+    reminders: task.reminders,
   }
 }
 

@@ -1,17 +1,24 @@
 # Atajos para el entorno de desarrollo (docker-compose.yml + docker-compose.dev.yml).
 # Uso: make <objetivo>. Con argumentos: make composer ARGS="require vendor/paquete"
 
+# Docker Compose compila con Bake, que no reconoce como propia una carpeta con tildes en la ruta
+# ("Programación": macOS guarda la ó descompuesta) y pide permisos extra. Esto lo desactiva.
+export BUILDX_BAKE_ENTITLEMENTS_FS := 0
+
 COMPOSE := docker compose -f docker-compose.yml -f docker-compose.dev.yml
 PHP     := $(COMPOSE) exec php
 ARGS    ?=
 
 .DEFAULT_GOAL := help
-.PHONY: help up down logs shell migrate seed test test-db lint lint-fix composer npm
+.PHONY: help vapid up down logs shell migrate seed test test-db lint lint-fix composer npm
 
 help: ## Muestra esta ayuda
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-10s %s\n", $$1, $$2}'
 
-up: ## Construye y levanta todos los contenedores
+vapid: ## Añade al .env las claves de las notificaciones push si faltan
+	./scripts/vapid-keys.sh
+
+up: vapid ## Construye y levanta todos los contenedores
 	$(COMPOSE) up -d --build
 
 down: ## Para y elimina los contenedores (los volúmenes se conservan)
