@@ -134,7 +134,7 @@ function onPointerUp(): void {
   <section
     aria-label="Notificaciones"
     aria-live="polite"
-    class="pointer-events-none fixed inset-x-0 top-[max(0.75rem,env(safe-area-inset-top))] z-50 flex justify-center px-3 lg:left-auto lg:right-6 lg:top-6 lg:w-96 lg:px-0"
+    class="pointer-events-none fixed inset-x-0 top-[max(0.75rem,env(safe-area-inset-top))] z-[60] flex justify-center px-3 lg:left-auto lg:right-6 lg:top-6 lg:w-96 lg:px-0"
   >
     <TransitionGroup
       tag="ol"
