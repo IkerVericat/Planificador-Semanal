@@ -13,7 +13,7 @@ Nombres de clases, variables, tablas y rutas de la API: **inglés** (`tasks`, `c
 | Base de datos | PostgreSQL 15+, una sola base de datos, `user_id` en cada tabla de datos |
 | Frontend | Vue 3 (Composition API + `<script setup>`), TypeScript, TailwindCSS, Vite |
 | Tipo de app | PWA **mobile first** (`vite-plugin-pwa`) |
-| Despliegue | Todo en un droplet de DigitalOcean con Docker Compose: Caddy (HTTPS) → nginx (SPA + `/api`) → php-fpm, PostgreSQL y cola. Web y API en el **mismo dominio**. Guía en `README.md` |
+| Despliegue | Todo en un droplet de DigitalOcean con Docker Compose: Caddy (HTTPS) → nginx (SPA + `/api`) → php-fpm, PostgreSQL, cola y scheduler. Web y API en el **mismo dominio**. Guía en `README.md` |
 
 ## Estructura del repositorio (monorepo)
 
@@ -45,6 +45,7 @@ Antes de construir una pantalla, **abre y mira `docs/mockup.png`**. Antes de toc
    - **Año**: navegación `‹ 2026 ›`, 12 minicalendarios en cuadrícula de 3 columnas, días coloreados según la cantidad de tareas (mapa de calor con leyenda "Menos … Más tareas"), mes actual con borde.
 5. **Botón flotante "+"** (abajo a la derecha) para crear una tarea en todas las vistas.
 6. Tareas: título, notas, fecha, hora de inicio/fin opcionales (sin hora = todo el día), categoría, completada, y recurrencia (`none|daily|weekly|monthly|yearly`) con excepciones por fecha.
+7. **Avisos** (hasta 5 por tarea): "X minutos / horas / días / semanas / meses antes" o "a la hora de inicio", con atajos y opción personalizada. Llegan como **notificación push** (Web Push, también con la app cerrada) y, si la app está a la vista, como tarjeta dentro de ella. Se activan por dispositivo en la hoja de perfil.
 
 ## Reglas que no se negocian
 
@@ -71,7 +72,10 @@ Los recursos se devuelven **sin envolver** en `data` (`GET /api/categories` → 
 | `GET/POST /api/categories` · `PATCH/DELETE /api/categories/{id}` | `{ id, name, color, position }`, ordenadas por `position`. Al borrar, sus tareas quedan sin categoría |
 | `GET /api/occurrences?from=YYYY-MM-DD&to=YYYY-MM-DD` | Tareas **ya expandidas** (recurrencias + excepciones) en el rango, máx. 400 días: `[{ task_id, date, original_date, start_time, end_time, title, notes, category_id, is_completed, is_recurring }]`. `date` es el día en que se muestra y `original_date` el que le toca por la repetición (distintos si se ha movido); lo usan Semana y Mes |
 | `GET /api/stats/days?year=2026` | `{ "2026-10-15": 4, … }` número de tareas por día (solo días con tareas; `{}` si no hay), para el mapa de calor de Año |
-| `POST /api/tasks` · `GET/PATCH/DELETE /api/tasks/{id}` | CRUD de la tarea "plantilla" `{ id, category_id, title, notes, task_date, start_time, end_time, is_completed, completed_at, recurrence, recurrence_days, recurrence_until, created_at, updated_at }`. PATCH valida contra los valores actuales |
+| `POST /api/tasks` · `GET/PATCH/DELETE /api/tasks/{id}` | CRUD de la tarea "plantilla" `{ id, category_id, title, notes, task_date, start_time, end_time, is_completed, completed_at, recurrence, recurrence_days, recurrence_until, reminders, created_at, updated_at }`. PATCH valida contra los valores actuales. `reminders`: `[{ amount, unit }]` (`unit`: `minutes|hours|days|weeks|months`; máx. 5; `amount` 0–999 y como mucho 365 días / 52 semanas / 12 meses), ordenados por antelación; en PATCH, sin la clave no cambian y `[]` los quita |
+| `GET /api/push/public-key` | `{ public_key }`: clave VAPID para `pushManager.subscribe` (`null` si el servidor no tiene claves) |
+| `POST /api/push/subscriptions` · `DELETE /api/push/subscriptions` | Alta (`{ endpoint, keys: { p256dh, auth }, content_encoding? }` → 201, o 200 si ya existía) y baja (`{ endpoint }` → 204) del dispositivo. Un endpoint guardado con otra cuenta pasa al usuario actual |
+| `POST /api/push/test` | Notificación de prueba a todos los dispositivos del usuario → `{ sent }`. Límite 5/min |
 | `PUT /api/tasks/{id}/occurrences/{date}` | `{ is_completed?, is_skipped?, moved_to_date? }` sobre una ocurrencia de una tarea recurrente; `{date}` es su `original_date`. `moved_to_date` la mueve solo a ella a otro día (`null` o la fecha original la devuelven) → `{ task_id, date, is_completed, is_skipped, moved_to_date }`. 404 si la tarea no cae ese día, 422 si no es recurrente |
 
 Errores de validación: formato estándar de Laravel (422 con `message` y `errors`), mensajes en español (`backend/lang/es`).
@@ -85,6 +89,8 @@ cd backend && php artisan serve          # API en http://localhost:8000
 cd backend && php artisan test           # tests (PHPUnit, contra la BD planificador_test)
 cd backend && php artisan migrate:fresh --seed
 cd backend && ./vendor/bin/pint          # formateo
+./scripts/vapid-keys.sh                  # añade las claves VAPID al .env si faltan (lo hace `make up`)
+cd backend && php artisan reminders:send # envía los avisos que tocan (el scheduler lo lanza cada minuto)
 
 # Frontend
 cd frontend && npm run dev               # http://localhost:5173

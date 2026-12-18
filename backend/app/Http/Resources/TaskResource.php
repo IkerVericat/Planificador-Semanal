@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Models\Task;
+use App\Models\TaskReminder;
 use App\Services\OccurrenceExpander;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -30,6 +31,11 @@ class TaskResource extends JsonResource
             'recurrence' => $this->recurrence,
             'recurrence_days' => $this->recurrence_days,
             'recurrence_until' => $this->recurrence_until?->toDateString(),
+            'reminders' => $this->reminders
+                ->sortBy(fn (TaskReminder $r) => $r->approxMinutes())
+                ->map(fn (TaskReminder $r) => ['amount' => $r->amount, 'unit' => $r->unit])
+                ->values()
+                ->all(),
             'created_at' => $this->created_at?->toIso8601String(),
             'updated_at' => $this->updated_at?->toIso8601String(),
         ];

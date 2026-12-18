@@ -75,6 +75,22 @@ class User extends Authenticatable
         return $this->hasMany(TaskException::class);
     }
 
+    /**
+     * @return HasMany<TaskReminder, $this>
+     */
+    public function taskReminders(): HasMany
+    {
+        return $this->hasMany(TaskReminder::class);
+    }
+
+    /**
+     * @return HasMany<PushSubscription, $this>
+     */
+    public function pushSubscriptions(): HasMany
+    {
+        return $this->hasMany(PushSubscription::class);
+    }
+
     public function sendPasswordResetNotification(#[\SensitiveParameter] $token): void
     {
         $this->notify(new ResetPasswordNotification($token));

@@ -60,6 +60,7 @@ La web y la API comparten dominio (`https://dominio` y `https://dominio/api`); C
 ```
 Internet ──443──▶ caddy (HTTPS, Let's Encrypt) ──▶ nginx (SPA + /api) ──▶ php-fpm (Laravel) ──▶ db (PostgreSQL)
                                                                          queue (cola de Laravel)
+                                                                         scheduler (avisos de tareas, cada minuto)
 ```
 
 ### 1. Preparar (una sola vez)
@@ -77,11 +78,15 @@ adduser deploy && usermod -aG docker deploy
 su - deploy                                             # a partir de aquí, como el usuario deploy
 git clone https://github.com/IkerVericat/Planificador-Semanal.git planificador && cd planificador
 cp .env.example .env && nano .env                      # rellena DOMAIN, APP_URL, FRONTEND_URL, APP_KEY, DB_PASSWORD, MAIL_*
+./scripts/vapid-keys.sh                                 # claves de las notificaciones push (solo si faltan)
 docker compose up -d --build
 ```
 - `APP_KEY`: `echo "base64:$(openssl rand -base64 32)"` · `DB_PASSWORD`: `openssl rand -base64 24`
 - En el `.env` del servidor **no** pongas `COMPOSE_FILE` (es el modo desarrollo) y deja `COMPOSE_PROFILES=production` (arranca Caddy).
 - **No cambies `DB_PASSWORD` después del primer arranque**: PostgreSQL la guarda al crear el volumen.
+- **No cambies las claves `VAPID_*`** después: todos los dispositivos tendrían que volver a activar las notificaciones. `scripts/deploy.sh` y `make up` las crean si faltan y nunca tocan las que ya hay. `VAPID_SUBJECT` es `mailto:` con un correo tuyo (sin él se usa `APP_URL`).
+- Si la carpeta del proyecto tiene tildes (p. ej. `~/Documents/Programación`), `docker compose up --build` falla con *additional privileges requested*: usa `make up` o exporta antes `BUILDX_BAKE_ENTITLEMENTS_FS=0`.
+- Notificaciones en iPhone/iPad: solo con la app añadida a la pantalla de inicio (iOS 16.4+).
 
 Comprueba: `https://tu-dominio/up` responde, puedes crear una cuenta y llega el correo de "¿Olvidaste tu contraseña?".
 

@@ -7,6 +7,8 @@ use App\Http\Requests\TaskRequest;
 use App\Http\Resources\TaskResource;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
 /**
@@ -16,7 +18,15 @@ class TaskController extends Controller
 {
     public function store(TaskRequest $request): TaskResource
     {
-        $task = $request->user()->tasks()->create($request->validated());
+        $data = $request->validated();
+        $reminders = Arr::pull($data, 'reminders', []);
+
+        $task = DB::transaction(function () use ($request, $data, $reminders) {
+            $task = $request->user()->tasks()->create($data);
+            $task->syncReminders($reminders);
+
+            return $task;
+        });
 
         return new TaskResource($task);
     }
@@ -34,7 +44,16 @@ class TaskController extends Controller
         $task = $request->task();
         Gate::authorize('update', $task);
 
-        $task->update($request->validated());
+        $data = $request->validated();
+        $reminders = Arr::pull($data, 'reminders');
+
+        DB::transaction(function () use ($task, $data, $reminders) {
+            $task->update($data);
+
+            if ($reminders !== null) {
+                $task->syncReminders($reminders);
+            }
+        });
 
         return new TaskResource($task);
     }

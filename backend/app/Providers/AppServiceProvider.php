@@ -32,5 +32,7 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('register', fn (Request $request) => Limit::perMinute(10)->by($request->ip()));
 
         RateLimiter::for('password', fn (Request $request) => Limit::perMinute(5)->by($request->ip()));
+
+        RateLimiter::for('push-test', fn (Request $request) => Limit::perMinute(5)->by($request->user()?->id ?: $request->ip()));
     }
 }

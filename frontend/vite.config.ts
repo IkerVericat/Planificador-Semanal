@@ -37,6 +37,8 @@ export default defineConfig({
       workbox: {
         // La API nunca se sirve desde la caché del service worker
         navigateFallbackDenylist: [/^\/api\//, /^\/up$/],
+        // Notificaciones push (public/push-sw.js)
+        importScripts: ['push-sw.js'],
       },
     }),
   ],

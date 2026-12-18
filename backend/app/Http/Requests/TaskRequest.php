@@ -3,9 +3,11 @@
 namespace App\Http\Requests;
 
 use App\Models\Task;
+use App\Models\TaskReminder;
 use App\Services\OccurrenceExpander;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 /**
  * Crear (POST) y editar (PATCH) tareas.
@@ -74,6 +76,34 @@ class TaskRequest extends FormRequest
             'recurrence_days' => ['nullable', 'array'],
             'recurrence_days.*' => ['integer', 'between:1,7', 'distinct'],
             'recurrence_until' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:task_date'],
+            // Sin "reminders" en un PATCH, los avisos no cambian; [] los quita todos
+            'reminders' => ['sometimes', 'array', 'max:'.TaskReminder::MAX_PER_TASK],
+            'reminders.*' => ['array:amount,unit'],
+            'reminders.*.amount' => ['required', 'integer', 'min:0'],
+            'reminders.*.unit' => ['required', 'string', Rule::in(array_keys(TaskReminder::UNITS))],
+        ];
+    }
+
+    /**
+     * Cada unidad tiene su máximo (como mucho, un año antes).
+     *
+     * @return array<int, callable>
+     */
+    public function after(): array
+    {
+        return [
+            function (Validator $validator) {
+                foreach ((array) $this->input('reminders', []) as $i => $reminder) {
+                    $max = TaskReminder::UNITS[$reminder['unit'] ?? ''] ?? null;
+
+                    if ($max !== null && is_numeric($reminder['amount'] ?? null) && $reminder['amount'] > $max) {
+                        $validator->errors()->add("reminders.$i.amount", __('validation.reminder_max', [
+                            'max' => $max,
+                            'unit' => __('validation.reminder_units.'.$reminder['unit']),
+                        ]));
+                    }
+                }
+            },
         ];
     }
 
@@ -99,6 +129,18 @@ class TaskRequest extends FormRequest
 
         if ($recurrence === 'none') {
             $data['recurrence_until'] = null;
+        }
+
+        // "0 horas antes" es lo mismo que "0 minutos antes"; los repetidos se quitan
+        if (isset($data['reminders'])) {
+            $data['reminders'] = collect($data['reminders'])
+                ->map(fn (array $r) => [
+                    'amount' => (int) $r['amount'],
+                    'unit' => (int) $r['amount'] === 0 ? 'minutes' : $r['unit'],
+                ])
+                ->unique(fn (array $r) => $r['amount'].'|'.$r['unit'])
+                ->values()
+                ->all();
         }
 
         return $data;

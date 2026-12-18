@@ -3,6 +3,7 @@ import { defineStore } from 'pinia'
 import { authApi, getToken, profileApi, setToken } from '@/api'
 import type { AuthResponse, LoginPayload, ProfilePayload, RegisterPayload, User } from '@/types/api'
 import { useCategoriesStore } from './categories'
+import { useNotificationsStore } from './notifications'
 import { usePlannerStore } from './planner'
 
 /** Nombre del token en la API, para distinguir dispositivos */
@@ -44,6 +45,10 @@ export const useAuthStore = defineStore('auth', () => {
 
   async function logout(): Promise<void> {
     try {
+      // Antes de revocar el token: este dispositivo deja de recibir los avisos de la cuenta
+      await useNotificationsStore()
+        .forgetDevice()
+        .catch(() => {})
       await authApi.logout()
     } finally {
       clearSession()
@@ -57,6 +62,7 @@ export const useAuthStore = defineStore('auth', () => {
     user.value = null
     useCategoriesStore().reset()
     usePlannerStore().reset()
+    useNotificationsStore().reset()
   }
 
   return {

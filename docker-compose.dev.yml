@@ -22,6 +22,17 @@ services:
       - ./backend:/var/www/html
       - vendor_data:/var/www/html/vendor
 
+  # schedule:work lanza cada comando en un proceso nuevo, así que ya usa el código actual
+  scheduler:
+    build:
+      target: dev
+    environment:
+      APP_ENV: local
+      APP_DEBUG: "true"
+    volumes:
+      - ./backend:/var/www/html
+      - vendor_data:/var/www/html/vendor
+
   # Crea la BD de tests (planificador_test) la primera vez que se inicializa el volumen
   db:
     volumes:

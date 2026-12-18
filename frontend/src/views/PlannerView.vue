@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import AppIcon from '@/components/AppIcon.vue'
 import BottomSheet from '@/components/BottomSheet.vue'
 import FabButton from '@/components/FabButton.vue'
+import NotificationStack from '@/components/NotificationStack.vue'
 import ProfileSheet from '@/components/ProfileSheet.vue'
 import SegmentedControl from '@/components/SegmentedControl.vue'
 import TaskForm from '@/components/TaskForm.vue'
@@ -11,6 +12,7 @@ import UndoToast from '@/components/UndoToast.vue'
 import { useAnchorDate } from '@/composables/useAnchorDate'
 import { useSwipe } from '@/composables/useSwipe'
 import { useCategoriesStore } from '@/stores/categories'
+import { useNotificationsStore } from '@/stores/notifications'
 import { usePlannerStore } from '@/stores/planner'
 import type { ViewName } from '@/types/api'
 import { toISODate } from '@/utils/dates'
@@ -19,6 +21,7 @@ const route = useRoute()
 const router = useRouter()
 const planner = usePlannerStore()
 const categories = useCategoriesStore()
+const notifications = useNotificationsStore()
 const { anchor, shift, goToday } = useAnchorDate()
 
 const profileOpen = ref(false)
@@ -78,6 +81,8 @@ onMounted(() => {
   categories.load().catch(() => {
     // Sin categorías las tareas se pintan en gris; se reintenta al volver a entrar
   })
+  // Al tocar una notificación del sistema con la app abierta, el service worker pide abrir su día
+  notifications.init({ onOpen: (url) => router.push(url) })
 })
 
 onBeforeUnmount(() => window.removeEventListener('keydown', onKeyDown))
@@ -89,7 +94,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeyDown))
   >
     <!-- Móvil: título y perfil arriba, selector debajo. Ordenador: todo en una fila con el botón "Nueva tarea" -->
     <header class="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-5 lg:grid-cols-[1fr_auto_auto_auto]">
-      <h1 class="order-1 text-[26px] font-bold lg:text-3xl">Mi planificador</h1>
+      <h1 class="order-1 text-[26px] font-bold lg:text-3xl">Planificalia</h1>
       <SegmentedControl
         v-model="view"
         :options="VIEW_OPTIONS"
@@ -129,5 +134,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeyDown))
     <ProfileSheet :open="profileOpen" @close="profileOpen = false" />
 
     <UndoToast />
+    <NotificationStack />
   </div>
 </template>

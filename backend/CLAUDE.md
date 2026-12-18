@@ -60,6 +60,15 @@ Mantén igual el resto: UUID, `citext`, la FK compuesta `(user_id, category_id)`
 - Respuesta de cada ocurrencia: `{ task_id, date, start_time, end_time, title, notes, category_id, is_completed, is_recurring }`, ordenada por fecha y hora (las de todo el día primero).
 - Rango máximo: 400 días (la vista Año usa `/api/stats/days`).
 
+## Avisos y notificaciones push
+
+- `task_reminders` guarda los avisos de cada tarea (`amount` + `unit`); se escriben con `Task::syncReminders`, que conserva las filas que no cambian (su `created_at` evita avisos atrasados).
+- `reminders:send` (cada minuto, contenedor `scheduler`): `DueReminders` busca los avisos cuyo momento cae en los últimos 10 minutos, en la zona horaria de cada usuario y sobre las ocurrencias ya expandidas por `OccurrenceExpander` (saltadas, movidas y completadas incluidas). Las tareas de todo el día cuentan desde las 09:00. No salta un aviso cuyo momento es anterior a su creación o a la última edición de la tarea.
+- `reminder_deliveries` (único por aviso + fecha original + momento) evita enviarlo dos veces; se purga a los 7 días con `model:prune`.
+- El envío va a la cola (`SendPushNotification` → `WebPushSender`, librería `minishlink/web-push`). Las suscripciones que el servicio de push da por caducadas (404/410) se borran.
+- Claves VAPID en `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` / `VAPID_SUBJECT`. Las crea `scripts/vapid-keys.sh` si faltan (lo llaman `make up` y `deploy.sh`; también `php artisan push:vapid`). **No las cambies** una vez en producción: invalidan todas las suscripciones. Sin `VAPID_SUBJECT` se usa `APP_URL` si es https, o `mailto:` + `MAIL_FROM_ADDRESS`.
+- En los tests se usa `Queue::fake()` y se simula `WebPushSender` (nunca se llama a un servicio de push real).
+
 ## Despliegue (VPS de DigitalOcean)
 
 Docker Compose en un droplet (ver `README.md`): Caddy termina HTTPS y pasa a nginx, que sirve la SPA y manda `/api` a php-fpm.
