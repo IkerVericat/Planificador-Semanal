@@ -2,9 +2,6 @@
 // Notificaciones Web Push. El service worker que genera vite-plugin-pwa lo carga con importScripts
 // (vite.config.ts → workbox.importScripts). JavaScript sin compilar: no uses import ni TypeScript.
 
-/** Safari (macOS e iOS) retira la suscripción si un push no muestra notificación */
-const mustAlwaysShow = /Safari/.test(self.navigator.userAgent) && !/Chrome|Chromium|Android/.test(self.navigator.userAgent)
-
 function windowClients() {
   return self.clients.matchAll({ type: 'window', includeUncontrolled: true })
 }
@@ -19,19 +16,19 @@ self.addEventListener('push', (event) => {
 
   event.waitUntil(
     (async () => {
+      // Con la app a la vista, además, el aviso dentro de ella (NotificationStack)
       const clients = await windowClients()
-      const visible = clients.filter((client) => client.visibilityState === 'visible')
+      for (const client of clients) {
+        if (client.visibilityState === 'visible') client.postMessage({ type: 'push', payload: message })
+      }
 
-      // Con la app a la vista se muestra el aviso dentro de ella (NotificationStack)
-      for (const client of visible) client.postMessage({ type: 'push', payload: message })
-      if (!mustAlwaysShow && visible.some((client) => client.focused)) return
-
+      // Siempre se muestra la notificación del sistema: así queda en la bandeja del móvil y en el centro de
+      // notificaciones. Además, Apple (Safari e iPhone) retira la suscripción si un push no muestra ninguna.
       await self.registration.showNotification(message.title || 'Planificador', {
         body: message.body || '',
         tag: message.tag,
         renotify: Boolean(message.tag),
         icon: '/icons/icon-192.png',
-        badge: '/icons/icon-192.png',
         lang: 'es',
         timestamp: Date.now(),
         vibrate: [80, 40, 80],
